@@ -7,7 +7,8 @@ Replace this with more appropriate tests for your application.
 # pylint: disable=too-many-lines,missing-docstring
 import json
 
-import pytz
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
@@ -48,8 +49,8 @@ class NotificationTest(TestCase):
         notify.send(from_user, recipient=to_user, verb='commented', action_object=from_user)
         notification = Notification.objects.get(recipient=to_user)
         delta = (
-            timezone.now().replace(tzinfo=pytz.UTC) - localtime(
-            notification.timestamp, pytz.timezone(settings.TIME_ZONE))
+            timezone.now().replace(tzinfo=dt_timezone.utc) - localtime(
+            notification.timestamp, ZoneInfo(settings.TIME_ZONE))
         )
         self.assertTrue(delta.seconds < 60)
         # The delta between the two events will still be less than a second despite the different timezones
@@ -480,9 +481,11 @@ class NotificationTestPages(TestCase):
         request = factory.get('/notification/live_updater')
         request.user = self.to_user
 
-        render(request, 'notifications/test_tags.html', {'request': request, 'nonce': 'nonce-T5esDNXMnDe5lKMQ6ZzTUw=='})
+        response = render(request, 'notifications/test_tags.html', {'request': request, 'nonce': 'nonce-T5esDNXMnDe5lKMQ6ZzTUw=='})
 
-        # TODO: Add more tests to check what is being output.
+        self.assertContains(response, "register_notifier(fill_notification_badge);")
+        self.assertContains(response, "<span class='live_notify_badge'>")
+        self.assertContains(response, "<ul class='live_notify_list'></ul>")
 
     def test_anon_user_gets_nothing(self):
         response = self.client.post(reverse('notifications:live_unread_notification_count'))
