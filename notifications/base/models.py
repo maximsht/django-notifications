@@ -239,6 +239,16 @@ class AbstractNotification(models.Model):
         verbose_name = _("Notification")
         verbose_name_plural = _("Notifications")
 
+    def naturalday(self):
+        from django.contrib.humanize.templatetags.humanize import naturalday
+
+        return naturalday(self.timestamp)
+
+    def naturaltime(self):
+        from django.contrib.humanize.templatetags.humanize import naturaltime
+
+        return naturaltime(self.timestamp)
+
     def __str__(self):
         ctx = {
             "actor": self.actor,
